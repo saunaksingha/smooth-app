@@ -4,6 +4,8 @@ import 'package:flutter_email_sender/flutter_email_sender.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfoodfacts/openfoodfacts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:provider/provider.dart';
+import 'package:smooth_app/data_models/preferences/user_preferences.dart';
 import 'package:smooth_app/generic_lib/dialogs/smooth_alert_dialog.dart';
 import 'package:smooth_app/helpers/user_feedback_helper.dart';
 import 'package:smooth_app/l10n/app_localizations.dart';
@@ -11,10 +13,14 @@ import 'package:smooth_app/pages/preferences_v2/cards/preference_card.dart';
 import 'package:smooth_app/pages/preferences_v2/roots/connect/send_email_dialog.dart';
 import 'package:smooth_app/pages/preferences_v2/roots/preferences_root.dart';
 import 'package:smooth_app/pages/preferences_v2/tiles/preference_tile.dart';
+import 'package:smooth_app/pages/preferences_v2/tiles/toggle_preference_tile.dart';
 import 'package:smooth_app/pages/preferences_v2/tiles/url_preference_tile.dart';
 import 'package:smooth_app/query/product_query.dart';
 import 'package:smooth_app/resources/app_icons.dart' as icons;
 import 'package:smooth_app/services/smooth_services.dart';
+
+//added
+
 
 class ConnectRoot extends PreferencesRoot {
   const ConnectRoot({required super.title});
@@ -25,13 +31,13 @@ class ConnectRoot extends PreferencesRoot {
   @override
   List<PreferenceCard> getCards(BuildContext context) {
     final AppLocalizations appLocalizations = AppLocalizations.of(context);
-
+    final UserPreferences userPreferences = context.watch<UserPreferences>();
     return <PreferenceCard>[
       PreferenceCard(
         title: appLocalizations.preferences_connect_community_updates_title,
         tiles: <PreferenceTile>[
           _buildBlogTile(appLocalizations),
-          _buildNewsletterTile(appLocalizations),
+          _buildNewsletterTile(appLocalizations, userPreferences),
           _buildCommunityCalendarTile(appLocalizations),
         ],
       ),
@@ -68,7 +74,21 @@ class ConnectRoot extends PreferencesRoot {
   }
 
   // Community Updates section
-  UrlPreferenceTile _buildNewsletterTile(AppLocalizations appLocalizations) {
+  PreferenceTile _buildNewsletterTile(
+    AppLocalizations appLocalizations,
+    UserPreferences userPreferences,
+  ) {
+    if (ProductQuery.isLoggedIn()) {
+      return TogglePreferenceTile(
+        icon: const icons.Newsletter(),
+        title: appLocalizations.contact_title_newsletter,
+        subtitleText: appLocalizations.preferences_connect_newsletter_subtitle,
+        state: userPreferences.getFlag('newsletter_preview') ?? false,
+        onToggle: (bool value) =>
+            userPreferences.setFlag('newsletter_preview', value),
+      );
+    }
+
     return UrlPreferenceTile(
       icon: const icons.Newsletter(),
       title: appLocalizations.contact_title_newsletter,
